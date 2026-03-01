@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Project Timeline Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #003d82 0%, #0066cc 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 30px;
+            border-bottom: 3px solid #e0e0e0;
+        }
+
+        .control-section {
+            margin-bottom: 30px;
+        }
+
+        .control-section h3 {
+            color: #003d82;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #0066cc;
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0066cc 0%, #003d82 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .phases-list {
+            margin-top: 20px;
+        }
+
+        .phase-item {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .phase-item:hover {
+            border-color: #0066cc;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .phase-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .phase-detail {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phase-detail label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .phase-detail input,
+        .phase-detail select {
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.95em;
+        }
+
+        .phase-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .phase-number {
+            background: linear-gradient(135deg, #0066cc 0%, #003d82 100%);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .diagrams {
+            padding: 30px;
+        }
+
+        .diagram-section {
+            margin-bottom: 50px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .diagram-section h2 {
+            color: #003d82;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: center;
+            justify-content: center;
+        }
+
+        .diagram-container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            overflow-x: auto;
+            border: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+        }
+
+        .diagram-container svg {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .diagram-container .mermaid,
+        .diagram-container > div {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Special styling for Gantt chart to prevent overlap */
+        #gantt-container {
+            min-height: 600px;
+        }
+
+        #gantt-container svg {
+            width: 100% !important;
+            max-width: none !important;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #0066cc;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            border-left: 4px solid #0066cc;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .info-box strong {
+            color: #003d82;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .controls {
+                display: none;
+            }
+            
+            .container {
+                box-shadow: none;
+            }
+            
+            .diagram-section {
+                page-break-inside: avoid;
+            }
+
+            .diagram-container {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .control-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .phase-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .phase-item {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .add-phase-form {
+            background: #e8f4f8;
+            border: 2px dashed #0066cc;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .add-phase-form h4 {
+            color: #003d82;
+            margin-bottom: 15px;
+        }
+
+        .move-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .btn-move {
+            padding: 5px 10px;
+            font-size: 0.9em;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-move:hover {
+            background: #5a6268;
+        }
+
+        .btn-move:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0066cc;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 Dynamic Project Timeline Generator</h1>
+            <p>Create professional flowcharts and Gantt charts with automatic date calculation</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <!-- Project Settings -->
+            <div class="control-section">
+                <h3><span class="icon">⚙️</span> Project Settings</h3>
+                <div class="control-row">
+                    <div class="form-group">
+                        <label for="projectName">Project Name</label>
+                        <input type="text" id="projectName" value="ETLB Vendor Selection Project" placeholder="Enter project name">
+                    </div>
+                    <div class="form-group">
+                        <label for="startDate">Project Start Date</label>
+                        <input type="date" id="startDate" value="2026-03-01">
+                    </div>
+                    <div class="form-group">
+                        <label for="weekendHandling">Weekend Handling</label>
+                        <select id="weekendHandling">
+                            <option value="skip">Skip Weekends</option>
+                            <option value="include">Include Weekends</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="control-section">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalPhases">9</div>
+                        <div class="stat-label">Total Phases</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalWeeks">30</div>
+                        <div class="stat-label">Total Weeks</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalDays">210</div>
+                        <div class="stat-label">Total Days</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="endDate">Sep 30, 2026</div>
+                        <div class="stat-label">End Date</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phases Management -->
+            <div class="control-section">
+                <h3><span class="icon">📋</span> Project Phases</h3>
+                <div class="info-box">
+                    <strong>💡 Tip:</strong> Adjust durations in days. Dates will be calculated automatically based on your start date. Use arrows to reorder phases.
+                </div>
+                <div id="phasesList" class="phases-list"></div>
+                
+                <!-- Add Phase Form -->
+                <div class="add-phase-form">
+                    <h4>➕ Add New Phase</h4>
+                    <div class="control-row">
+                        <div class="form-group">
+                            <label>Phase Name</label>
+                            <input type="text" id="newPhaseName" placeholder="e.g., Phase 10 - Review">
+                        </div>
+                        <div class="form-group">
+                            <label>Duration (days)</label>
+                            <input type="number" id="newPhaseDuration" value="7" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Type</label>
+                            <select id="newPhaseType">
+                                <option value="task">Regular Task</option>
+                                <option value="crit">Critical Task</option>
+                                <option value="active">Active Task</option>
+                                <option value="done">Completed Task</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="addPhase()">
+                        <span>➕</span> Add Phase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="control-section">
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="updateDiagrams()">
+                        <span>🔄</span> Update Diagrams
+                    </button>
+                    <button class="btn btn-success" onclick="exportConfig()">
+                        <span>💾</span> Export Configuration
+                    </button>
+                    <button class="btn btn-secondary" onclick="importConfig()">
+                        <span>📥</span> Import Configuration
+                    </button>
+                    <button class="btn btn-secondary" onclick="window.print()">
+                        <span>🖨️</span> Print / Save PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diagrams -->
+        <div class="diagrams">
+            <!-- Flowchart -->
+            <div class="diagram-section">
+                <h2><span class="icon">🔄</span> Process Flow Diagram</h2>
+                <div class="diagram-container">
+                    <div id="flowchart" class="mermaid">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <span>Loading flowchart...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gantt Chart -->
+            <div class="diagram-section">
+                <h2><span class="icon">📊</span> Gantt Chart Timeline</h2>
+                <div class="diagram-container" id="gantt-container">
+                    <div id="gantt" class="mermaid">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <span>Loading Gantt chart...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="fileInput" style="display: none;" accept=".json" onchange="loadConfig(event)">
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'default',
+            themeVariables: {
+                primaryColor: '#003d82',
+                primaryTextColor: '#fff',
+                primaryBorderColor: '#003d82',
+                lineColor: '#0066cc',
+                secondaryColor: '#e8f4f8',
+                tertiaryColor: '#f8f9fa'
+            },
+            gantt: {
+                titleTopMargin: 25,
+                barHeight: 25,
+                barGap: 8,
+                topPadding: 75,
+                leftPadding: 120,
+                gridLineStartPadding: 35,
+                fontSize: 12,
+                numberSectionStyles: 4,
+                axisFormat: '%m/%d',
+                useMaxWidth: true
+            },
+            flowchart: {
+                useMaxWidth: false,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+
+        // Default Phases Configuration
+        let phases = [
+            { id: 1, name: "Initiation", duration: 14, type: "done", section: "Phase 1" },
+            { id: 2, name: "Requirements", duration: 21, type: "active", section: "Phase 2" },
+            { id: 3, name: "RFP Preparation", duration: 14, type: "task", section: "Phase 3" },
+            { id: 4, name: "Vendor Response", duration: 28, type: "task", section: "Phase 4" },
+            { id: 5, name: "Initial Evaluation", duration: 21, type: "task", section: "Phase 5" },
+            { id: 6, name: "Deep-Dive Assessment", duration: 42, type: "task", section: "Phase 6" },
+            { id: 7, name: "Final Selection", duration: 28, type: "task", section: "Phase 7" },
+            { id: 8, name: "Contract Negotiation", duration: 28, type: "crit", section: "Phase 8" },
+            { id: 9, name: "Handoff & Closure", duration: 14, type: "task", section: "Phase 9" }
+        ];
+
+        // Date Calculation Functions
+        function addDays(date, days, skipWeekends = false) {
+            const result = new Date(date);
+            let addedDays = 0;
+            
+            while (addedDays < days) {
+                result.setDate(result.getDate() + 1);
+                
+                if (skipWeekends) {
+                    const dayOfWeek = result.getDay();
+                    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+                        addedDays++;
+                    }
+                } else {
+                    addedDays++;
+                }
+            }
+            
+            return result;
+        }
+
+        function formatDate(date) {
+            return date.toISOString().split('T')[0];
+        }
+
+        function formatDateDisplay(date) {
+            return date.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+            });
+        }
+
+        function calculatePhaseDates() {
+            const startDateInput = document.getElementById('startDate').value;
+            const skipWeekends = document.getElementById('weekendHandling').value === 'skip';
+            let currentDate = new Date(startDateInput);
+            
+            const phasesWithDates = [];
+            
+            for (let phase of phases) {
+                const startDate = new Date(currentDate);
+                const endDate = addDays(currentDate, phase.duration - 1, skipWeekends);
+                
+                phasesWithDates.push({
+                    ...phase,
+                    startDate: formatDate(startDate),
+                    endDate: formatDate(endDate),
+                    startDateDisplay: formatDateDisplay(startDate),
+                    endDateDisplay: formatDateDisplay(endDate)
+                });
+                
+                currentDate = addDays(endDate, 1, skipWeekends);
+            }
+            
+            return phasesWithDates;
+        }
+
+        // Render Phases List
+        function renderPhasesList() {
+            const phasesWithDates = calculatePhaseDates();
+            const container = document.getElementById('phasesList');
+            
+            container.innerHTML = phasesWithDates.map((phase, index) => `
+                <div class="phase-item">
+                    <div class="phase-number">${phase.id}</div>
+                    <div class="phase-info">
+                        <div class="phase-detail">
+                            <label>Phase Name</label>
+                            <input type="text" value="${phase.name}" onchange="updatePhaseName(${index}, this.value)">
+                        </div>
+                        <div class="phase-detail">
+                            <label>Duration (days)</label>
+                            <input type="number" value="${phase.duration}" min="1" onchange="updatePhaseDuration(${index}, this.value)">
+                        </div>
+                        <div class="phase-detail">
+                            <label>Type</label>
+                            <select onchange="updatePhaseType(${index}, this.value)">
+                                <option value="task" ${phase.type === 'task' ? 'selected' : ''}>Regular</option>
+                                <option value="crit" ${phase.type === 'crit' ? 'selected' : ''}>Critical</option>
+                                <option value="active" ${phase.type === 'active' ? 'selected' : ''}>Active</option>
+                                <option value="done" ${phase.type === 'done' ? 'selected' : ''}>Done</option>
+                            </select>
+                        </div>
+                        <div class="phase-detail">
+                            <label>Start Date</label>
+                            <input type="text" value="${phase.startDateDisplay}" readonly style="background: #f8f9fa;">
+                        </div>
+                        <div class="phase-detail">
+                            <label>End Date</label>
+                            <input type="text" value="${phase.endDateDisplay}" readonly style="background: #f8f9fa;">
+                        </div>
+                    </div>
+                    <div class="phase-actions">
+                        <div class="move-buttons">
+                            <button class="btn-move" onclick="movePhaseUp(${index})" ${index === 0 ? 'disabled' : ''} title="Move Up">▲</button>
+                            <button class="btn-move" onclick="movePhaseDown(${index})" ${index === phases.length - 1 ? 'disabled' : ''} title="Move Down">▼</button>
+                        </div>
+                        <button class="btn btn-danger" onclick="deletePhase(${index})" title="Delete Phase">
+                            <span>🗑️</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateStatistics(phasesWithDates);
+        }
+
+        // Update Statistics
+        function updateStatistics(phasesWithDates) {
+            const totalPhases = phases.length;
+            const totalDays = phases.reduce((sum, phase) => sum + phase.duration, 0);
+            const totalWeeks = Math.ceil(totalDays / 7);
+            const lastPhase = phasesWithDates[phasesWithDates.length - 1];
+            
+            document.getElementById('totalPhases').textContent = totalPhases;
+            document.getElementById('totalWeeks').textContent = totalWeeks;
+            document.getElementById('totalDays').textContent = totalDays;
+            document.getElementById('endDate').textContent = lastPhase ? lastPhase.endDateDisplay : 'N/A';
+        }
+
+        // Phase Management Functions
+        function updatePhaseName(index, value) {
+            phases[index].name = value;
+            renderPhasesList();
+        }
+
+        function updatePhaseDuration(index, value) {
+            phases[index].duration = parseInt(value);
+            renderPhasesList();
+        }
+
+        function updatePhaseType(index, value) {
+            phases[index].type = value;
+            renderPhasesList();
+        }
+
+        function movePhaseUp(index) {
+            if (index > 0) {
+                [phases[index - 1], phases[index]] = [phases[index], phases[index - 1]];
+                phases.forEach((phase, idx) => phase.id = idx + 1);
+                renderPhasesList();
+                updateDiagrams();
+            }
+        }
+
+        function movePhaseDown(index) {
+            if (index < phases.length - 1) {
+                [phases[index], phases[index + 1]] = [phases[index + 1], phases[index]];
+                phases.forEach((phase, idx) => phase.id = idx + 1);
+                renderPhasesList();
+                updateDiagrams();
+            }
+        }
+
+        function deletePhase(index) {
+            if (confirm('Are you sure you want to delete this phase?')) {
+                phases.splice(index, 1);
+                phases.forEach((phase, idx) => {
+                    phase.id = idx + 1;
+                });
+                renderPhasesList();
+                updateDiagrams();
+            }
+        }
+
+        function addPhase() {
+            const name = document.getElementById('newPhaseName').value;
+            const duration = parseInt(document.getElementById('newPhaseDuration').value);
+            const type = document.getElementById('newPhaseType').value;
+            
+            if (!name) {
+                alert('Please enter a phase name');
+                return;
+            }
+            
+            const newSection = `Phase ${phases.length + 1}`;
+            
+            phases.push({
+                id: phases.length + 1,
+                name: name,
+                duration: duration,
+                type: type,
+                section: newSection
+            });
+            
+            document.getElementById('newPhaseName').value = '';
+            document.getElementById('newPhaseDuration').value = '7';
+            document.getElementById('newPhaseType').value = 'task';
+            
+            renderPhasesList();
+            updateDiagrams();
+        }
+
+        // Generate Flowchart
+        function generateFlowchart() {
+            const phasesWithDates = calculatePhaseDates();
+            const projectName = document.getElementById('projectName').value;
+            
+            if (phasesWithDates.length === 0) {
+                return 'flowchart TD\n    A[No phases defined]';
+            }
+            
+            const startDate = phasesWithDates[0].startDateDisplay;
+            const endDate = phasesWithDates[phasesWithDates.length - 1].endDateDisplay;
+            
+            let flowchart = `flowchart TD\n`;
+            flowchart += `    A[<strong>Start</strong><br/>${startDate}<br/>${projectName}]\n`;
+            
+            phasesWithDates.forEach((phase, index) => {
+                const nodeId = String.fromCharCode(66 + index);
+                const phaseName = phase.name.replace(/"/g, "'");
+                flowchart += `    ${nodeId}["<strong>${phaseName}</strong><br/>${phase.startDateDisplay} - ${phase.endDateDisplay}<br/>${phase.duration} days"]\n`;
+            });
+            
+            const lastNodeId = String.fromCharCode(66 + phasesWithDates.length);
+            flowchart += `    ${lastNodeId}[<strong>End</strong><br/>${endDate}<br/>Project Complete]\n\n`;
+            
+            flowchart += `    A --> B\n`;
+            for (let i = 0; i < phasesWithDates.length - 1; i++) {
+                const currentNode = String.fromCharCode(66 + i);
+                const nextNode = String.fromCharCode(67 + i);
+                flowchart += `    ${currentNode} --> ${nextNode}\n`;
+            }
+            const lastPhaseNode = String.fromCharCode(66 + phasesWithDates.length - 1);
+            flowchart += `    ${lastPhaseNode} --> ${lastNodeId}\n\n`;
+            
+            flowchart += `    style A fill:#d4edda,stroke:#28a745,stroke-width:3px\n`;
+            flowchart += `    style ${lastNodeId} fill:#d4edda,stroke:#28a745,stroke-width:3px\n`;
+            
+            phasesWithDates.forEach((phase, index) => {
+                const nodeId = String.fromCharCode(66 + index);
+                if (phase.type === 'crit') {
+                    flowchart += `    style ${nodeId} fill:#f8d7da,stroke:#dc3545,stroke-width:2px\n`;
+                } else if (phase.type === 'active') {
+                    flowchart += `    style ${nodeId} fill:#fff3cd,stroke:#ffc107,stroke-width:2px\n`;
+                } else if (phase.type === 'done') {
+                    flowchart += `    style ${nodeId} fill:#cfe2ff,stroke:#0d6efd,stroke-width:2px\n`;
+                }
+            });
+            
+            return flowchart;
+        }
+
+        // Generate Gantt Chart - FIXED for long durations
+        function generateGantt() {
+            const phasesWithDates = calculatePhaseDates();
+            const projectName = document.getElementById('projectName').value;
+            
+            if (phasesWithDates.length === 0) {
+                return 'gantt\n    title No phases defined\n    dateFormat YYYY-MM-DD';
+            }
+            
+            let gantt = `gantt\n`;
+            gantt += `    title ${projectName}\n`;
+            gantt += `    dateFormat YYYY-MM-DD\n`;
+            gantt += `    axisFormat %b %d\n\n`;
+            
+            phasesWithDates.forEach((phase) => {
+                // Use section per phase for better separation
+                gantt += `    section ${phase.section}\n`;
+                
+                const taskId = `p${phase.id}`;
+                // Shorten the task name to prevent wrapping
+                const taskName = phase.name.length > 30 ? phase.name.substring(0, 27) + '...' : phase.name;
+                
+                let taskLine = `    ${taskName} :`;
+                
+                if (phase.type && phase.type !== 'task') {
+                    taskLine += `${phase.type}, `;
+                }
+                
+                taskLine += `${taskId}, ${phase.startDate}, ${phase.duration}d\n`;
+                
+                gantt += taskLine;
+            });
+            
+            return gantt;
+        }
+
+        // Update Diagrams
+        async function updateDiagrams() {
+            const flowchartCode = generateFlowchart();
+            const ganttCode = generateGantt();
+            
+            console.log('Flowchart Code:\n', flowchartCode);
+            console.log('\nGantt Code:\n', ganttCode);
+            
+            try {
+                document.getElementById('flowchart').innerHTML = '<div class="loading"><div class="spinner"></div><span>Updating flowchart...</span></div>';
+                document.getElementById('gantt').innerHTML = '<div class="loading"><div class="spinner"></div><span>Updating Gantt chart...</span></div>';
+                
+                const flowchartResult = await mermaid.render('flowchart-svg', flowchartCode);
+                document.getElementById('flowchart').innerHTML = flowchartResult.svg;
+                
+                const ganttResult = await mermaid.render('gantt-svg', ganttCode);
+                document.getElementById('gantt').innerHTML = ganttResult.svg;
+                
+                console.log('✅ Diagrams updated successfully');
+            } catch (error) {
+                console.error('❌ Error rendering diagrams:', error);
+                document.getElementById('flowchart').innerHTML = '<div style="color: red; text-align: center; padding: 20px;">Error rendering flowchart. Check console.</div>';
+                document.getElementById('gantt').innerHTML = '<div style="color: red; text-align: center; padding: 20px;">Error rendering Gantt chart. Check console.</div>';
+            }
+        }
+
+        // Export Configuration
+        function exportConfig() {
+            const config = {
+                projectName: document.getElementById('projectName').value,
+                startDate: document.getElementById('startDate').value,
+                weekendHandling: document.getElementById('weekendHandling').value,
+                phases: phases
+            };
+            
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `project-timeline-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        // Import Configuration
+        function importConfig() {
+            document.getElementById('fileInput').click();
+        }
+
+        function loadConfig(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const config = JSON.parse(e.target.result);
+                    
+                    document.getElementById('projectName').value = config.projectName || '';
+                    document.getElementById('startDate').value = config.startDate || '';
+                    document.getElementById('weekendHandling').value = config.weekendHandling || 'skip';
+                    phases = config.phases || [];
+                    
+                    renderPhasesList();
+                    updateDiagrams();
+                    
+                    alert('✅ Configuration loaded successfully!');
+                } catch (error) {
+                    alert('❌ Error loading configuration file. Please check the file format.');
+                    console.error(error);
+                }
+            };
+            reader.readAsText(file);
+            
+            event.target.value = '';
+        }
+
+        // Event Listeners
+        document.getElementById('startDate').addEventListener('change', () => {
+            renderPhasesList();
+            updateDiagrams();
+        });
+
+        document.getElementById('weekendHandling').addEventListener('change', () => {
+            renderPhasesList();
+            updateDiagrams();
+        });
+
+        document.getElementById('projectName').addEventListener('change', () => {
+            updateDiagrams();
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPhasesList();
+            setTimeout(() => {
+                updateDiagrams();
+            }, 500);
+        });
+    </script>
+</body>
+</html>
